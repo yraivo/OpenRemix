@@ -217,11 +217,17 @@ public final class ClickGuiCategoryPanel extends ClickGuiComponent {
     }
 
     public void layoutModuleButtons() {
-        double y = this.moduleButtons.isEmpty() ? this.y + 20.0 : this.moduleButtons.get(0).getY();
+        double scrollPixels = (this.scrollBar != null && this.scrollBar.height > 0.0
+                && Double.isFinite(this.scrollBar.thumbOffsetY) && this.scrollBar.contentHeight > this.scrollBar.height)
+                ? (this.scrollBar.thumbOffsetY / this.scrollBar.height) * this.scrollBar.contentHeight
+                : 0.0;
+        double y = this.y + 20.0 - (Double.isFinite(scrollPixels) ? scrollPixels : 0.0);
         boolean firstButtonOnly = EntityCreature.getLegacyClickGuiChildLimitState() != 0;
         double height = 0.0;
         for (ClickGuiComponent button : this.moduleButtons) {
-            button.moveBy(0.0, y - button.y);
+            if (!Double.isFinite(button.x)) button.x = this.x;
+            if (!Double.isFinite(button.y)) button.y = y;
+            button.moveBy(this.x - button.x, y - button.y);
             double buttonHeight = button.getHeight();
             height += buttonHeight;
             y += buttonHeight;

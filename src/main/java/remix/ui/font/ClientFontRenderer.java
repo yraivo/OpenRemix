@@ -126,6 +126,9 @@ public class ClientFontRenderer extends GlyphAtlasFont {
     public List<String> wrapTextAtWords(String text, double maxWidth) {
         boolean legacyFirstWord = GlyphAtlasFont.getLegacyFontFlowMarker() != null;
         List<String> lines = new ArrayList<>();
+        if (text == null) {
+            return lines;
+        }
         if (this.getStringWidth(text) > maxWidth) {
             String[] words = text.split(packedTextFragments[0]);
             String line = packedTextFragments[1];
@@ -147,7 +150,8 @@ public class ClientFontRenderer extends GlyphAtlasFont {
                 }
                 if (!wordFits || legacyFirstWord) {
                     lines.add(line);
-                    line = packedTextFragments[4] + lastFormat + word + packedTextFragments[5];
+                    String prefix = lastFormat == '\uffff' ? "" : (packedTextFragments[4] + lastFormat);
+                    line = prefix + word + packedTextFragments[5];
                 }
                 if (legacyFirstWord) {
                     break;
@@ -157,7 +161,9 @@ public class ClientFontRenderer extends GlyphAtlasFont {
             if (!line.isEmpty()) {
                 boolean lineFits = this.getStringWidth(line) < maxWidth;
                 if (lineFits) {
-                    lines.add(packedTextFragments[6] + lastFormat + line + packedTextFragments[7]);
+                    String prefix = (lastFormat == '\uffff' || line.startsWith("\u00a7"))
+                            ? "" : (packedTextFragments[6] + lastFormat);
+                    lines.add(prefix + line + packedTextFragments[7]);
                     line = packedTextFragments[8];
                 }
                 if (!lineFits || legacyFirstWord) {
@@ -324,14 +330,13 @@ public class ClientFontRenderer extends GlyphAtlasFont {
         x *= 2.0;
         y = (y - 3.0) * 2.0;
 
-        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        boolean depthTest = GlStateManager.isDepthEnabled();
+        boolean depthWrite = GlStateManager.isDepthMaskEnabled();
         boolean batchOpen = false;
         GL11.glPushMatrix();
         try {
-            // Temporarily override raw depth state and restore it without changing the managed cache.
-            GL11.glDisable(GL11.GL_DEPTH_TEST);
-            GL11.glDepthMask(false);
+            GlStateManager.disableDepth();
+            GlStateManager.depthMask(false);
             GlStateManager.scale(0.5, 0.5, 0.5);
             GlStateManager.enableBlend();
             GlStateManager.blendFunc(770, 771);
@@ -432,9 +437,9 @@ public class ClientFontRenderer extends GlyphAtlasFont {
             return (float) x / 2.0F;
         } finally {
             if (batchOpen) GL11.glEnd();
-            GL11.glDepthMask(depthWrite);
-            if (depthTest) GL11.glEnable(GL11.GL_DEPTH_TEST);
-            else GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GlStateManager.depthMask(depthWrite);
+            if (depthTest) GlStateManager.enableDepth();
+            else GlStateManager.disableDepth();
             GL11.glPopMatrix();
         }
     }
@@ -462,7 +467,7 @@ public class ClientFontRenderer extends GlyphAtlasFont {
             }
             if (!characterFits || legacyFirstCharacter) {
                 lines.add(line);
-                line = packedTextFragments[10] + lastFormat + character;
+                line = (lastFormat == '\uffff' ? "" : (packedTextFragments[10] + lastFormat)) + character;
             }
             if (legacyFirstCharacter) {
                 break;

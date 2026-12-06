@@ -110,7 +110,7 @@ public final class NameProtectModule extends ModuleBase {
 
 
 
-        this.protectedPlayerNames = new ArrayList<>();
+        this.protectedPlayerNames = new java.util.concurrent.CopyOnWriteArrayList<>();
 
 
 
@@ -166,13 +166,10 @@ public final class NameProtectModule extends ModuleBase {
 
 
     public void onTextRender(TextRenderEvent event) {
-
-
-
         String text = event.getText();
-
-
-
+        if (text == null || text.isEmpty() || minecraft.session == null) {
+            return;
+        }
         String textValue2 = minecraft.session.getUsername();
 
 

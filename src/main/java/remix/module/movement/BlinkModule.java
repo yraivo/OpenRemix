@@ -336,9 +336,7 @@ public final class BlinkModule extends ModuleBase {
     }
 
     private void bufferPacketIfGrounded(Packet packet) {
-
-        if (MovementUtils.hasMoved(minecraft.player, 0.0)) {
-
+        if (!(packet instanceof PlayerMovementPacket) || MovementUtils.hasMoved(minecraft.player, 0.0)) {
             this.bufferedPackets.add(packet);
         }
     }

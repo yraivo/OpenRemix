@@ -173,6 +173,7 @@ public class GlyphAtlasFont {
             graphics2d.drawString(String.valueOf(c0), k + 2, l + fontmetrics.getAscent());
             k += glyphMetrics.width;
         }
+        graphics2d.dispose();
 
         return bufferedimage;
     }

@@ -90,10 +90,10 @@ public final class ReflectiveFieldAccessor {
 
     static {
         try {
-            bSp = Field.class.getDeclaredField(new String("modifiers"));
-        } catch (NoSuchFieldException nosuchfieldexception1) {
+            bSp = Field.class.getDeclaredField("modifiers");
+            bSp.setAccessible(true);
+        } catch (Throwable ignored) {
             bSp = null;
         }
-        bSp.setAccessible(true);
     }
 }

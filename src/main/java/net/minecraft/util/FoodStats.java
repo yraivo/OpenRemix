@@ -5,7 +5,6 @@ import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.EnumDifficulty;
-import remix.compat.legacy.auth.LicenseSessionBuilder;
 
 public class FoodStats {
 
@@ -81,26 +80,13 @@ public class FoodStats {
         EnumDifficulty difficulty = playerEntity.world.getDifficulty();
         String textValue = text;
         this.prevFoodLevel = this.foodLevel;
-        if (LicenseSessionBuilder.e) {
-            this.foodLevel = 0;
-            this.foodExhaustionLevel = 4.0F;
-        }
 
         if (this.foodExhaustionLevel > 4.0F) {
             this.foodExhaustionLevel -= 4.0F;
             if (this.foodSaturationLevel > 0.0F) {
                 this.foodSaturationLevel = Math.max(this.foodSaturationLevel - 1.0F, 0.0F);
-                if (!(textValue != null)) {
-
-                    if (difficulty != EnumDifficulty.PEACEFUL) {
-                        this.foodLevel = Math.max(this.foodLevel - 1, 0);
-                    }
-                }
-            } else {
-
-                if (difficulty != EnumDifficulty.PEACEFUL) {
-                    this.foodLevel = Math.max(this.foodLevel - 1, 0);
-                }
+            } else if (difficulty != EnumDifficulty.PEACEFUL) {
+                this.foodLevel = Math.max(this.foodLevel - 1, 0);
             }
         }
 

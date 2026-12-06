@@ -227,10 +227,9 @@ public class PotionEffect {
     }
 
     private int deincrementDuration() {
-        ClientServices clientServices = (ClientServices) RemixClient.INSTANCE.getClientServices();
-        PotionSaverModule potionSaver = ClientServices.moduleManager.potionSaver;
-        return (!potionSaver.isEnabled() || !potionSaver.shouldPausePotionTicks())
-                        && RemoteAuthService.INSTANCE.profileAccepted
+        PotionSaverModule potionSaver = ClientServices.moduleManager == null
+                ? null : ClientServices.moduleManager.potionSaver;
+        return (potionSaver == null || !potionSaver.isEnabled() || !potionSaver.shouldPausePotionTicks())
                 ? --this.duration
                 : this.duration;
     }

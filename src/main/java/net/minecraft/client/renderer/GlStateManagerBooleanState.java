@@ -32,4 +32,8 @@ class GlStateManagerBooleanState {
     public void setEnabled() {
         this.setState(true);
     }
+
+    public boolean isEnabled() {
+        return this.currentState;
+    }
 }

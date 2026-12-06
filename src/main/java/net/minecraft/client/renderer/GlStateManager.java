@@ -503,7 +503,7 @@ public class GlStateManager {
     }
 
     public static void pushAttrib() {
-        GL11.glPushAttrib(8268 - ZeroArgReflectiveInstantiator.cz);
+        GL11.glPushAttrib(8256);
     }
 
     public static void clearDepth(double p171_0) {
@@ -662,6 +662,26 @@ public class GlStateManager {
 
     public static void enableDepth() {
         net.minecraft.client.renderer.GlStateManager.depthState.depthTest.setEnabled();
+    }
+
+    public static boolean isDepthEnabled() {
+        return net.minecraft.client.renderer.GlStateManager.depthState.depthTest.isEnabled();
+    }
+
+    public static boolean isDepthMaskEnabled() {
+        return net.minecraft.client.renderer.GlStateManager.depthState.maskEnabled;
+    }
+
+    public static boolean isBlendEnabled() {
+        return net.minecraft.client.renderer.GlStateManager.blendState.field_179213_a.isEnabled();
+    }
+
+    public static boolean isLightingEnabled() {
+        return net.minecraft.client.renderer.GlStateManager.lightingState.isEnabled();
+    }
+
+    public static boolean isRescaleNormalEnabled() {
+        return net.minecraft.client.renderer.GlStateManager.rescaleNormalState.isEnabled();
     }
 
     public static void color(float red, float green, float blue, float alpha) {

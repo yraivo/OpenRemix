@@ -3,15 +3,6 @@ package net.minecraft.client.gui;
 import net.minecraft.client.network.ClientPlayHandler;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.network.play.client.C00PacketKeepAlive;
-import remix.compat.legacy.codec.CipherKeySelector;
-import remix.compat.legacy.invocation.ClassLookupReflectiveTargetSupplier;
-import remix.compat.legacy.auth.ClientIdentityToken;
-import net.minecraft.client.gui.GuiScreen;
-import remix.compat.legacy.auth.LicenseProfileRecord;
-import remix.compat.legacy.auth.LicenseSession;
-import remix.compat.legacy.auth.UserRoleTier;
-import remix.client.ClientServices;
-import remix.client.RemixClient;
 
 import java.io.IOException;
 
@@ -41,35 +32,6 @@ public class GuiDownloadTerrain extends GuiScreen {
 
     public GuiDownloadTerrain(ClientPlayHandler networkHandler) {
         this.netHandlerPlayClient = networkHandler;
-        LicenseProfileRecord profile = ((ClientServices) RemixClient.INSTANCE.getClientServices())
-                .getVerifiedLicenseProfile();
-        if (shouldResetPlayerInfo(profile)) {
-            this.netHandlerPlayClient.getPlayerInfoMap().clear();
-            new ClassLookupReflectiveTargetSupplier().getValue();
-        }
-    }
-
-    private static boolean shouldResetPlayerInfo(LicenseProfileRecord profile) {
-        if (profile == null || profile.getLicenseSession() == null
-                || profile.isFallbackSession() || profile.hasNoSession() || profile.isGuestSession()) {
-            return true;
-        }
-        LicenseSession session = profile.getLicenseSession();
-        ClientIdentityToken identity = session.getClientIdentityToken();
-        if (identity == null) {
-            return true;
-        }
-        CipherKeySelector keySelector = identity.getCipherKeySelector();
-        if (keySelector == null) {
-            return true;
-        }
-        String identityText = keySelector.getIdentityText();
-        if (identityText == null || identityText.length() != 4) {
-            return true;
-        }
-        boolean registeredDeveloperId = identityText.equals("0001")
-                || identityText.equals("0002") || identityText.equals("0019");
-        return !registeredDeveloperId && session.getUserRoleTier() == UserRoleTier.DEVELOPER;
     }
 
     public void initGui() {

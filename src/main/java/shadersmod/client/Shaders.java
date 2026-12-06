@@ -5537,7 +5537,7 @@ public class Shaders {
     public static void nY() {
         shadersmod.client.Shaders.lightmapEnabled = false;
         if (shadersmod.client.Shaders.activeProgram == 3) {
-            useProgram(ZeroArgReflectiveInstantiator.cz - 10);
+            useProgram(2);
         }
     }
 

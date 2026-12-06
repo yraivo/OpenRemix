@@ -10,12 +10,9 @@ import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import optifine.MathUtils;
-import remix.ui.account.AltServiceSwitcher;
 import remix.event.PacketDirection;
 import remix.event.impl.PacketEvent;
-import remix.util.reflection.ReflectiveFieldAccessor;
 import remix.event.annotation.Subscribe;
-import remix.util.reflection.ZeroArgReflectiveInstantiator;
 import remix.module.ModuleBase;
 import remix.module.ModuleCategory;
 import remix.module.ModuleDefaults;
@@ -37,9 +34,6 @@ public final class CrackModule extends ModuleBase {
         this.criticalSetting = new Setting("Critical", this, false);
         this.bloodSetting = new Setting("Blood", this, true);
         this.hitSoundSetting = new Setting("HitSound", this, true);
-        if (!(ReflectiveFieldAccessor.b instanceof AltServiceSwitcher)) {
-            ZeroArgReflectiveInstantiator.cz = 200;
-        }
     }
 
     @Subscribe(mc = PacketEvent.class)

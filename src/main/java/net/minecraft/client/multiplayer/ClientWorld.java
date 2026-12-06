@@ -395,18 +395,10 @@ public class ClientWorld extends World {
     }
 
     public void doPreChunk(int chunkX, int chunkZ, boolean load) {
-        boolean legacyUnloadAfterLoad = getLegacyClientWorldFlowState() != null;
-        if (KeyBindingDispatcher.noKeyActionDispatched
-                || KeyAction.eligibilityCheckedAfterInputRead) {
-            if (load) {
-                this.clientChunkProvider.loadChunk(chunkX, chunkZ);
-            }
-            if (!load || legacyUnloadAfterLoad) {
-                this.clientChunkProvider.unloadChunk(chunkX, chunkZ);
-            }
-        }
-
-        if (!load) {
+        if (load) {
+            this.clientChunkProvider.loadChunk(chunkX, chunkZ);
+        } else {
+            this.clientChunkProvider.unloadChunk(chunkX, chunkZ);
             this.markBlockRangeForRenderUpdate(
                     chunkX * 16, 0, chunkZ * 16, chunkX * 16 + 15, 256, chunkZ * 16 + 15);
         }

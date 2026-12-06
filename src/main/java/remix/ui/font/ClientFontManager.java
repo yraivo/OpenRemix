@@ -51,12 +51,11 @@ public class ClientFontManager {
 
 
     private Font loadFont(int i, String text) {
-        try {
-            InputStream inputstream =
-                    MinecraftClient.getMinecraft()
-                            .getResourceManager()
-                            .getResource(new ResourceLocation("remix/fonts/" + text + ".ttf"))
-                            .getInputStream();
+        try (InputStream inputstream =
+                MinecraftClient.getMinecraft()
+                        .getResourceManager()
+                        .getResource(new ResourceLocation("remix/fonts/" + text + ".ttf"))
+                        .getInputStream()) {
             return Font.createFont(0, inputstream).deriveFont(0, i);
         } catch (Exception exception) {
             exception.printStackTrace();

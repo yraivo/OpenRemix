@@ -377,11 +377,8 @@ public class WorldRenderer {
     // endregion
 
     public static int withAlpha(int i, float f) {
-        Color color = new Color(i);
-        float f1 = 0.003921569F * color.getRed();
-        float f2 = 0.003921569F * color.getGreen();
-        float f3 = 0.003921569F * color.getBlue();
-        return new Color(f1, f2, f3, f).getRGB();
+        int alpha = Math.max(0, Math.min(255, (int) (f * 255.0F + 0.5F)));
+        return (alpha << 24) | (i & 0x00FFFFFF);
     }
 
     private void growBuffer(int i) {
@@ -418,13 +415,6 @@ public class WorldRenderer {
     }
 
     public void addVertexWithUV(double d0, double d1, double d2, double d3, double d4) {
-        double d5 =
-                ClientServices.moduleManager != null
-                                && DefaultClientAuthCoordinator.lastVerificationOutcome != null
-                                && DefaultClientAuthCoordinator.lastVerificationOutcome
-                                        != AuthVerificationOutcome.FAILURE_1
-                        ? 1.0
-                        : 0.0;
         TextureAtlasSprite aAoValue = this.currentQuadSprite;
         if (aAoValue != null && this.quadSprites != null) {
             d3 = aAoValue.toSingleU((float) d3);
@@ -432,8 +422,8 @@ public class WorldRenderer {
             this.quadSprites[this.vertexCount / 4] = aAoValue;
         }
 
-        this.setTextureUV(d3 - d5, d4 - d5);
-        this.addVertex(d0, d1 + d5, d2 + d5);
+        this.setTextureUV(d3, d4);
+        this.addVertex(d0, d1, d2);
     }
 
     public void setTextureUV(double d0, double d1) {
