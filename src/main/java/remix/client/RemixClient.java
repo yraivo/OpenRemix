@@ -239,11 +239,7 @@ public final class RemixClient extends AbstractClientBootstrap<ClientServices> {
 
     public boolean handleKeyAction(KeyAction keyAction, InputType inputType, int i) {
         ClientServices clientServices = (ClientServices) this.getClientServices();
-        return keyAction
-                        .getInputType()
-                        .getDisplayName()
-                        .equals(inputType.getDisplayName())
-                && keyAction.canExecute(clientServices, i)
-                && keyAction.getInputType() == inputType;
+        return keyAction.getInputType() == inputType
+                && keyAction.canExecute(clientServices, i);
     }
 }

@@ -105,10 +105,20 @@ public class FontRenderer implements IResourceManagerReloadListener {
     }
 
     private int renderString(String text, float f, float f1, int i, boolean flag) {
-        TextRenderEvent textRenderEvent = new TextRenderEvent(text);
-        RemixClient.eventBus.post(textRenderEvent);
-        text = textRenderEvent.getText();
-        if (text != null && !textRenderEvent.isCancelled()) {
+        if (text == null) {
+            return 0;
+        }
+        if (remix.client.ClientServices.moduleManager != null
+                && remix.client.ClientServices.moduleManager.nameProtect != null
+                && remix.client.ClientServices.moduleManager.nameProtect.isEnabled()) {
+            TextRenderEvent textRenderEvent = new TextRenderEvent(text);
+            RemixClient.eventBus.post(textRenderEvent);
+            if (textRenderEvent.isCancelled()) {
+                return 0;
+            }
+            text = textRenderEvent.getText();
+        }
+        if (text != null) {
             if (this.bidiFlag) {
                 text = this.bidiReorder(text);
             }
@@ -494,7 +504,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
         for (int index = 0; index < text.length(); index++) {
             char glyph = text.charAt(index);
             if (glyph == '\u00a7' && index + 1 < text.length()) {
-                int format = "0123456789abcdefklmnor".indexOf(text.toLowerCase().charAt(++index));
+                int format = "0123456789abcdefklmnor".indexOf(Character.toLowerCase(text.charAt(++index)));
                 this.applyTextFormat(format, shadow, legacyFirstGlyphOnly);
                 if (!legacyFirstGlyphOnly) {
                     continue;

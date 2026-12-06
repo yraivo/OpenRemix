@@ -7,14 +7,15 @@ import remix.event.discovery.MemberValidator;
 import remix.event.subscription.SubscriptionInvocationStrategy;
 
 import java.lang.reflect.AnnotatedElement;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class SubscriberSetupBuilder<A extends AnnotatedElement> {
     private MemberDiscoveryStrategy discoveryStrategy;
     private MemberValidator memberValidator;
-    private final Map<Class<? extends Event>, List<EventSubscription<?, ?>>> subscriptionsByEvent = new HashMap<>();
+    private final Map<Class<? extends Event>, List<EventSubscription<?, ?>>> subscriptionsByEvent =
+            new ConcurrentHashMap<>();
     private SubscriptionInvocationStrategy subscriptionInvocationStrategy;
     private static String[] packedTextFragments;
     private static String legacyDispatchMarker;

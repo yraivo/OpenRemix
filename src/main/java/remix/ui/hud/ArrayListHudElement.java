@@ -139,8 +139,7 @@ public final class ArrayListHudElement implements HudElement {
                 }
         }
 
-        int j1 = (int) System.currentTimeMillis() / 10;
-        byte b0 = -10;
+        long colorTime = System.currentTimeMillis();
         int l = 0;
 
         while (l < list.size()) {
@@ -152,27 +151,25 @@ public final class ArrayListHudElement implements HudElement {
                         ((HudColor) this.colorSetting.getValue())
                                 .getColorForModule(moduleMetadataValue2);
                 if (this.colorSetting.getValue() == HudColor.RAINBOW) {
-                    i1 = HudColor.getRainbowColor(3000.0, 120 * (list.size() - 1 - l)).getRGB();
+                    i1 = HudColor.getRainbowRgb(3000.0, 120 * (list.size() - 1 - l));
 
                 } else {
 
                     if (this.colorSetting.getValue() == HudColor.CANDYCANE) {
-                        long k1 = System.currentTimeMillis();
-
-                        long l1 = k1 % 1000L;
+                        long l1 = colorTime % 1000L;
 
                         i1 = (l1 > 500L ? l : l + 1) % 2 == 0 ? -43941 : -1;
 
                     } else {
 
                         if (this.colorSetting.getValue() == HudColor.ASTOLFO) {
-                            i1 =
-                                    this.interpolateOscillatingColor(
-                                                    new Color(255, 60, 234),
-                                                    new Color(27, 179, 255),
-                                                    Math.abs(j1) / 100.0)
-                                            .getRGB();
-                            j1 += b0;
+                            long tick10 = Math.floorMod(colorTime / 10L - 10L * l, 200L);
+                            double t = (tick10 <= 100L ? tick10 : (200L - tick10)) / 100.0;
+                            double inv = 1.0 - t;
+                            int rCol = (int) (255 * inv + 27 * t);
+                            int gCol = (int) (60 * inv + 179 * t);
+                            int bCol = (int) (234 * inv + 255 * t);
+                            i1 = 0xFF000000 | (rCol << 16) | (gCol << 8) | bCol;
                         }
                     }
                 }
@@ -189,13 +186,10 @@ public final class ArrayListHudElement implements HudElement {
                                                                 * (float) Math.PI
                                                                 * 2.0F)
                                                 * 0.35F);
-                Color color = new Color(i1);
-                i1 =
-                        new Color(
-                                        (int) (color.getRed() * f6),
-                                        (int) (color.getGreen() * f6),
-                                        (int) (color.getBlue() * f6))
-                                .getRGB();
+                int rCol = (int) (((i1 >> 16) & 0xFF) * f6);
+                int gCol = (int) (((i1 >> 8) & 0xFF) * f6);
+                int bCol = (int) ((i1 & 0xFF) * f6);
+                i1 = 0xFF000000 | (rCol << 16) | (gCol << 8) | bCol;
 
                 j -= 100L;
             }

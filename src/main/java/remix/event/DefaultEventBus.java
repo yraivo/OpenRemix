@@ -8,16 +8,18 @@ import remix.event.discovery.MemberValidator;
 import remix.event.subscription.SubscriptionInvocationStrategy;
 
 import java.lang.reflect.AnnotatedElement;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Iterator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class DefaultEventBus<A extends AnnotatedElement> implements EventBus {
+    private static final EventSubscription<?, ?>[] EMPTY_SNAPSHOT = new EventSubscription<?, ?>[0];
     private MemberValidator memberValidator;
 
     private MemberDiscoveryStrategy discoveryStrategy;
@@ -25,20 +27,42 @@ public class DefaultEventBus<A extends AnnotatedElement> implements EventBus {
     private Map<Class<? extends Event>, List<EventSubscription<?, ?>>> subscriptionsByEvent;
     private SubscriptionInvocationStrategy invocationStrategy;
     private static String[] packedTextFragments;
+    private final Map<Object, DefaultEventSubscription<?, ?>[]> cachedObjectSubscriptions =
+            new IdentityHashMap<>();
+    private final Map<Class<? extends Event>, EventSubscription<?, ?>[]> snapshotsByEvent =
+            new ConcurrentHashMap<>();
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private synchronized DefaultEventSubscription<?, ?>[] resolveObjectSubscriptions(
+            Object object, boolean legacyDispatchMarkerSet) {
+        DefaultEventSubscription<?, ?>[] cached = this.cachedObjectSubscriptions.get(object);
+        if (cached != null) {
+            return cached;
+        }
+        AnnotatedElement[] members = this.discoveryStrategy.discoverMembers(object.getClass());
+        List<DefaultEventSubscription<?, ?>> built = new ArrayList<>(members.length);
+        for (AnnotatedElement member : members) {
+            if (this.memberValidator.hasSubscribeAnnotation((A) member)) {
+                built.add(EventSubscription.fromAnnotatedMember(object, member, this.invocationStrategy));
+            }
+            if (legacyDispatchMarkerSet) {
+                break;
+            }
+        }
+        DefaultEventSubscription<?, ?>[] result =
+                built.toArray(new DefaultEventSubscription<?, ?>[0]);
+        this.cachedObjectSubscriptions.put(object, result);
+        return result;
+    }
 
     @Override
     public void register(Object object) {
         Objects.requireNonNull(object, "The object must not be null");
         boolean legacyDispatchMarkerSet = SubscriberSetupBuilder.getLegacyDispatchMarker() != null;
-        AnnotatedElement[] aannotatedelement =
-                this.discoveryStrategy.discoverMembers(object.getClass());
-
-        for (AnnotatedElement annotatedelement : aannotatedelement) {
-            if (this.memberValidator.hasSubscribeAnnotation((A) annotatedelement)) {
-                DefaultEventSubscription amq = EventSubscription.fromAnnotatedMember(object, annotatedelement, this.invocationStrategy);
-                this.registerSubscription(amq);
-            }
-
+        DefaultEventSubscription<?, ?>[] subscriptions =
+                this.resolveObjectSubscriptions(object, legacyDispatchMarkerSet);
+        for (DefaultEventSubscription<?, ?> sub : subscriptions) {
+            this.registerSubscription(sub);
             if (legacyDispatchMarkerSet) {
                 break;
             }
@@ -49,36 +73,35 @@ public class DefaultEventBus<A extends AnnotatedElement> implements EventBus {
         return Optional.ofNullable(this.subscriptionsByEvent.get(oclass));
     }
 
-    @Override
-    public void unregisterForEvent(Object object, Class<? extends Event> oclass) {
-        Objects.requireNonNull(object, "The object must not be null");
-        Objects.requireNonNull(oclass, "The class of the event can't be null");
-        if (this.getSubscriptionsByEvent().containsKey(oclass)) {
-            ((java.util.List) this.getSubscriptionsByEvent().get(oclass))
-                    .removeIf(
-                            ((java.util.function.Predicate<remix.event.EventSubscription>)
-                                    (ams -> ams.getSubscriber().equals(object))));
+    private void publishSnapshot(Class<? extends Event> eventClass, List<EventSubscription<?, ?>> list) {
+        if (list == null || list.isEmpty()) {
+            this.snapshotsByEvent.put(eventClass, EMPTY_SNAPSHOT);
+        } else {
+            this.snapshotsByEvent.put(eventClass, list.toArray(EMPTY_SNAPSHOT));
         }
     }
 
     @Override
-    public void unregister(Object object) {
+    public synchronized void unregisterForEvent(Object object, Class<? extends Event> oclass) {
+        Objects.requireNonNull(object, "The object must not be null");
+        Objects.requireNonNull(oclass, "The class of the event can't be null");
+        List<EventSubscription<?, ?>> list = this.getSubscriptionsByEvent().get(oclass);
+        if (list != null && list.removeIf(ams -> ams.getSubscriber() == object || ams.getSubscriber().equals(object))) {
+            this.publishSnapshot(oclass, list);
+        }
+    }
+
+    @Override
+    public synchronized void unregister(Object object) {
         boolean legacyDispatchMarkerSet = SubscriberSetupBuilder.getLegacyDispatchMarker() != null;
         Objects.requireNonNull(object, "The object must not be null");
-        Iterator iterator = this.getSubscriptionsByEvent().keySet().iterator();
-
-        while (iterator.hasNext()) {
-            Class oclass = (Class) iterator.next();
-            this.findSubscriptionsForEvent(oclass)
-                    .ifPresent(
-                            ((java.util.function.Consumer<java.util.List>)
-                                    (list ->
-                                            list.removeIf(
-                                                    ((java.util.function.Predicate<remix.event.EventSubscription>)
-                                                            (ams ->
-                                                                    ((remix.event.EventSubscription) (ams))
-                                                                            .getSubscriber()
-                                                                            .equals(object)))))));
+        for (Map.Entry<Class<? extends Event>, List<EventSubscription<?, ?>>> entry
+                : this.getSubscriptionsByEvent().entrySet()) {
+            List<EventSubscription<?, ?>> list = entry.getValue();
+            if (list != null && !list.isEmpty()
+                    && list.removeIf(ams -> ams.getSubscriber() == object || ams.getSubscriber().equals(object))) {
+                this.publishSnapshot(entry.getKey(), list);
+            }
             if (legacyDispatchMarkerSet) {
                 break;
             }
@@ -89,10 +112,10 @@ public class DefaultEventBus<A extends AnnotatedElement> implements EventBus {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public <E extends Event> E postWithoutFilters(E event) {
         boolean legacyDispatchMarkerSet = SubscriberSetupBuilder.getLegacyDispatchMarker() != null;
-        List<EventSubscription<?, ?>> subscriptions = this.getSubscriptionsByEvent().get(event.getClass());
-        if (subscriptions != null) {
-            for (int index = 0, size = subscriptions.size(); index < size; index++) {
-                EventSubscription subscription = subscriptions.get(index);
+        EventSubscription<?, ?>[] snapshot = this.snapshotsByEvent.get(event.getClass());
+        if (snapshot != null) {
+            for (int index = 0, size = snapshot.length; index < size; index++) {
+                EventSubscription subscription = snapshot[index];
                 subscription.dispatch(event);
                 if (legacyDispatchMarkerSet) {
                     break;
@@ -102,18 +125,23 @@ public class DefaultEventBus<A extends AnnotatedElement> implements EventBus {
         return event;
     }
 
-    public <O> void registerSubscription(EventSubscription<O, ?> ams) {
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public synchronized <O> void registerSubscription(EventSubscription<O, ?> ams) {
         boolean legacyDispatchMarkerSet = SubscriberSetupBuilder.getLegacyDispatchMarker() != null;
         Class oclass = ams.getEventType();
         List list =
                 ((java.util.List)
                         this.findSubscriptionsForEvent(oclass)
                                 .orElse(new CopyOnWriteArrayList<>()));
-        list.add(ams);
-        list.sort(Comparator.<remix.event.EventSubscription<?, ?>, Integer>comparing(remix.event.EventSubscription::getPriority));
+        if (!list.contains(ams)) {
+            list.add(ams);
+            list.sort(Comparator.<remix.event.EventSubscription<?, ?>, Integer>comparing(
+                    remix.event.EventSubscription::getPriority));
+        }
         if (!this.getSubscriptionsByEvent().containsKey(oclass)) {
             this.getSubscriptionsByEvent().put(oclass, list);
         }
+        this.publishSnapshot(oclass, list);
 
         if (legacyDispatchMarkerSet) {
             Entity.setLegacyGlobalFlowMarker(new String[4]);
@@ -124,20 +152,21 @@ public class DefaultEventBus<A extends AnnotatedElement> implements EventBus {
     @SuppressWarnings({"rawtypes", "unchecked"})
     public <E extends Event> E post(E event) {
         boolean legacyDispatchMarkerSet = SubscriberSetupBuilder.getLegacyDispatchMarker() != null;
-        List<EventSubscription<?, ?>> subscriptions = this.getSubscriptionsByEvent().get(event.getClass());
-        if (subscriptions == null) {
+        EventSubscription<?, ?>[] snapshot = this.snapshotsByEvent.get(event.getClass());
+        if (snapshot == null || snapshot.length == 0) {
             return event;
         }
-        for (EventSubscription subscription : subscriptions) {
+        for (int idx = 0, size = snapshot.length; idx < size; idx++) {
+            EventSubscription subscription = snapshot[idx];
             boolean passesFilters = true;
-            if (subscription.getFilters() != null) {
-                for (EventFilter filter : subscription.getFilters()) {
-                    boolean accepted = filter.accepts(subscription, event);
+            EventFilter[] filters = subscription.getFilters();
+            if (filters != null) {
+                for (int f = 0; f < filters.length; f++) {
+                    boolean accepted = filters[f].accepts(subscription, event);
                     if (!legacyDispatchMarkerSet && !accepted) {
                         passesFilters = false;
                         break;
                     }
-                    // Base 39 consults only the first filter and subscriber in this legacy state.
                     if (legacyDispatchMarkerSet) {
                         break;
                     }

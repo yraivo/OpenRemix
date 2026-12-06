@@ -144,11 +144,20 @@ public class RenderPlayer extends RendererLivingEntity {
             return;
         }
 
-        ModelRotationEvent pose = new ModelRotationEvent(player, player.isSneaking(), player.getItemInUseCount() > 0);
-        RemixClient.eventBus.post(pose);
+        boolean sneaking = player.isSneaking();
+        boolean usingItem = player.getItemInUseCount() > 0;
+        if (player == net.minecraft.client.MinecraftClient.getMinecraft().getRenderViewEntity()
+                && remix.client.ClientServices.moduleManager != null
+                && remix.client.ClientServices.moduleManager.rotation != null
+                && remix.client.ClientServices.moduleManager.rotation.isEnabled()) {
+            ModelRotationEvent pose = new ModelRotationEvent(player, sneaking, usingItem);
+            RemixClient.eventBus.post(pose);
+            sneaking = pose.isSneaking();
+            usingItem = pose.isUsingItem();
+        }
         ItemStack heldItem = player.inventory.getCurrentItem();
         updateSkinLayers(model, player);
-        updateHeldItemPose(model, heldItem, pose);
+        updateHeldItemPose(model, heldItem, sneaking, usingItem);
     }
 
     private static void updateSkinLayers(ModelPlayer model, AbstractClientPlayer player) {
@@ -161,12 +170,12 @@ public class RenderPlayer extends RendererLivingEntity {
         model.bipedRightArmwear.showModel = player.isWearing(EnumPlayerModelParts.RIGHT_SLEEVE);
     }
 
-    private static void updateHeldItemPose(ModelPlayer model, ItemStack heldItem, ModelRotationEvent pose) {
+    private static void updateHeldItemPose(ModelPlayer model, ItemStack heldItem, boolean sneaking, boolean usingItem) {
         model.heldItemLeft = 0;
         model.aimedBow = false;
-        model.isSneak = pose.isSneaking();
+        model.isSneak = sneaking;
         model.heldItemRight = heldItem == null ? 0 : 1;
-        if (heldItem == null || !pose.isUsingItem()) {
+        if (heldItem == null || !usingItem) {
             return;
         }
 

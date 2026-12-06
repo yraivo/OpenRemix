@@ -562,28 +562,32 @@ public abstract class RendererLivingEntity extends Render {
 
     private void renderLivingModelAndLayers(
             LivingEntity entity, double x, double y, double z, float partialTicks) {
-        ModelRotationEvent rotation =
-                new ModelRotationEvent(
-                        entity,
-                        entity.prevRenderYawOffset,
-                        entity.renderYawOffset,
-                        entity.prevRotationYawHead,
-                        entity.rotationYawHead,
-                        entity.rotationPitch,
-                        entity.prevRotationPitch);
-        RemixClient.eventBus.post(rotation);
-        float bodyYaw =
-                this.interpolateRotation(
-                        rotation.getPreviousBodyYaw(), rotation.getBodyYaw(), partialTicks);
-        float headYaw =
-                this.interpolateRotation(
-                        rotation.getPreviousHeadYaw(), rotation.getHeadYaw(), partialTicks);
+        float prevBodyYaw = entity.prevRenderYawOffset;
+        float curBodyYaw = entity.renderYawOffset;
+        float prevHeadYaw = entity.prevRotationYawHead;
+        float curHeadYaw = entity.rotationYawHead;
+        float curPitch = entity.rotationPitch;
+        float prevPitch = entity.prevRotationPitch;
+        if (entity == MinecraftClient.getMinecraft().getRenderViewEntity()
+                && remix.client.ClientServices.moduleManager != null
+                && remix.client.ClientServices.moduleManager.rotation != null
+                && remix.client.ClientServices.moduleManager.rotation.isEnabled()) {
+            ModelRotationEvent rotation = new ModelRotationEvent(
+                    entity, prevBodyYaw, curBodyYaw, prevHeadYaw, curHeadYaw, curPitch, prevPitch);
+            RemixClient.eventBus.post(rotation);
+            prevBodyYaw = rotation.getPreviousBodyYaw();
+            curBodyYaw = rotation.getBodyYaw();
+            prevHeadYaw = rotation.getPreviousHeadYaw();
+            curHeadYaw = rotation.getHeadYaw();
+            curPitch = rotation.getPitch();
+            prevPitch = rotation.getPreviousPitch();
+        }
+        float bodyYaw = this.interpolateRotation(prevBodyYaw, curBodyYaw, partialTicks);
+        float headYaw = this.interpolateRotation(prevHeadYaw, curHeadYaw, partialTicks);
         float headBodyDifference = headYaw - bodyYaw;
         if (this.mainModel.isRiding && entity.ridingEntity instanceof LivingEntity) {
             // Keep the Remix event's rider yaw here; Minecraft alone would use the mount's yaw.
-            bodyYaw =
-                    this.interpolateRotation(
-                            rotation.getPreviousBodyYaw(), rotation.getBodyYaw(), partialTicks);
+            bodyYaw = this.interpolateRotation(prevBodyYaw, curBodyYaw, partialTicks);
             headBodyDifference = headYaw - bodyYaw;
             float mountHeadDifference = MathHelper.wrapAngleTo180(headBodyDifference);
             mountHeadDifference = MathHelper.clamp(mountHeadDifference, -85.0F, 85.0F);
@@ -592,9 +596,7 @@ public abstract class RendererLivingEntity extends Render {
                 bodyYaw += mountHeadDifference * 0.2F;
             }
         }
-        float pitch =
-                rotation.getPreviousPitch()
-                        + (rotation.getPitch() - rotation.getPreviousPitch()) * partialTicks;
+        float pitch = prevPitch + (curPitch - prevPitch) * partialTicks;
         this.renderLivingAt(entity, x, y, z);
         float animationAge = this.handleRotationFloat(entity, partialTicks);
         this.rotateCorpse(entity, animationAge, bodyYaw, partialTicks);

@@ -44,7 +44,7 @@ public enum HudColor implements SettingOption {
             "Rainbow",
             (java.util.function.Function<remix.module.ModuleMetadata, java.lang.Integer>)
                     (class_6ef578fa5f951c31aee7 ->
-                            getRainbowColor(15000.0, 1).getRGB())),
+                            getRainbowRgb(15000.0, 1))),
     CATEGORY(
             "Category",
             (java.util.function.Function<remix.module.ModuleMetadata, java.lang.Integer>)
@@ -81,15 +81,14 @@ public enum HudColor implements SettingOption {
 
     // endregion
 
-    public static Color getRainbowColor(double d0, int i) {
+    public static int getRainbowRgb(double d0, int i) {
         HudMode.isNotInitialized();
+        float f = (float) (((System.currentTimeMillis() + i) % d0) / d0);
+        return Color.HSBtoRGB(f, 0.6F, 0.75F);
+    }
 
-        float f = (float) ((System.currentTimeMillis() + i) % d0);
-        f = (float) (f / d0);
-
-        Color color = Color.getHSBColor(f, 0.6F, 0.75F);
-
-        return color;
+    public static Color getRainbowColor(double d0, int i) {
+        return new Color(getRainbowRgb(d0, i));
     }
 
     public String getDisplayName() {
